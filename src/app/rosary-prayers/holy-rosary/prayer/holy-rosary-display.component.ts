@@ -102,11 +102,21 @@ export class HolyRosaryDisplayComponent implements AfterViewInit {
   }
 
   onSwipeIndex(swipeIndex: number) {
-    if (this.currentPrayer.currentIndex < swipeIndex) {
-      this.onNext();
+    if (!this.currentPrayer || swipeIndex === undefined || swipeIndex === null) {
+      return;
     }
-    else if (this.currentPrayer.currentIndex > swipeIndex) {
-      this.onPrevious();
+
+    let changed = false;
+    while (this.currentPrayer.currentIndex < swipeIndex && this.currentPrayer.hasNext()) {
+      this.currentPrayer.next();
+      changed = true;
+    }
+    while (this.currentPrayer.currentIndex > swipeIndex && this.currentPrayer.hasPrevious()) {
+      this.currentPrayer.previous();
+      changed = true;
+    }
+    if (changed) {
+      this.updateDisplayAndPositions();
     }
   }
 
