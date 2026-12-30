@@ -1,51 +1,51 @@
-// import { ComponentFixture, TestBed } from '@angular/core/testing';
-// import { HolyRosaryDisplayComponent } from './holy-rosary-display.component';
-// import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
-// import { provideRouter } from '@angular/router';
-// import { RosaryTranslateModule } from 'src/app/modules/rosary-translate.module';
-// import { testRoutes } from 'src/app/utils-for-test/routes-for-testing.spec';
-// import { LocalizationService } from 'src/app/services/localization.service';
-// import { PrayerFactoryService } from 'src/app/services/prayer-factory.service';
-// import { SoundService } from 'src/app/services/sound.service';
-// import { MysteryDisplayComponent } from '../mystery-display/mystery-display.component';
-// import { CommonModule } from '@angular/common';
-// import { HeaderComponent } from 'src/app/components/header/header.component';
-// import { PrayerSwipeComponent } from 'src/app/components/prayer-swipe/prayer-swipe.component';
-// import { RosaryBeadsContainerComponent } from 'src/app/rosary-beads/rosary-beads-container/rosary-beads-container.component';
-// import { PatsBeadsComponent } from 'src/app/rosary-beads/pats-beads/pats-beads.component';
+import { HolyRosaryDisplayComponent } from './holy-rosary-display.component';
 
-// fdescribe('HolyRosaryDisplayComponent', () => {
-//   let component: HolyRosaryDisplayComponent;
-//   let fixture: ComponentFixture<HolyRosaryDisplayComponent>;
+class FakePrayerSequence {
+  constructor(public currentIndex = 0, private lastIndex = 81) {}
+  hasNext(): boolean { return this.currentIndex < this.lastIndex; }
+  hasPrevious(): boolean { return this.currentIndex > 0; }
+  next(): void { this.currentIndex++; }
+  previous(): void { this.currentIndex--; }
+}
 
-//   beforeEach(() => {
-//     TestBed.configureTestingModule({
-//       imports: [
-//         HolyRosaryDisplayComponent,
-//         CommonModule,
-//         HeaderComponent,
-//         MysteryDisplayComponent,
-//         PatsBeadsComponent,
-//         PrayerSwipeComponent,
-//         RosaryBeadsContainerComponent,
-//         RosaryTranslateModule
-//       ],
-//       providers: [
-//         provideHttpClient(withInterceptorsFromDi()),
-//         provideRouter(testRoutes),
-//         SoundService,
-//         PrayerFactoryService,
-//         LocalizationService
-//       ]
-//     })
-//     .compileComponents();
+const makeComponent = (prayer: FakePrayerSequence) => {
+  const component = Object.create(HolyRosaryDisplayComponent.prototype) as HolyRosaryDisplayComponent;
+  (component as any).currentPrayer = prayer;
+  (component as any).updateDisplayAndPositions = () => {};
+  return component;
+};
 
-//     fixture = TestBed.createComponent(HolyRosaryDisplayComponent);
-//     component = fixture.componentInstance;
-//     fixture.detectChanges();
-//   });
+describe('HolyRosaryDisplayComponent onSwipeIndex', () => {
+  it('moves to the swiped slide when the swiper jumps more than one slide', () => {
+    const prayer = new FakePrayerSequence(8, 81);
+    const component = makeComponent(prayer);
 
-//   it('should create', () => {
-//     expect(component).toBeTruthy();
-//   });
-// });
+    component.onSwipeIndex(12); // e.g. quick swipe or tapping a pagination dot
+    expect(prayer.currentIndex).toBe(12);
+
+    component.onSwipeIndex(4);
+    expect(prayer.currentIndex).toBe(4);
+  });
+
+  it('clamps at the start and end of the sequence', () => {
+    const prayer = new FakePrayerSequence(2, 5);
+    const component = makeComponent(prayer);
+
+    component.onSwipeIndex(99);
+    expect(prayer.currentIndex).toBe(5);
+
+    component.onSwipeIndex(-3);
+    expect(prayer.currentIndex).toBe(0);
+  });
+
+  it('does nothing for an equal or missing index', () => {
+    const prayer = new FakePrayerSequence(7, 81);
+    const component = makeComponent(prayer);
+
+    component.onSwipeIndex(7);
+    expect(prayer.currentIndex).toBe(7);
+
+    component.onSwipeIndex(undefined as any);
+    expect(prayer.currentIndex).toBe(7);
+  });
+});
